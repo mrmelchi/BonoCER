@@ -42,11 +42,26 @@ from niif_valuation import math_engine
 
 
 def _parse_date(s: str) -> date:
+    """Parsea una fecha en formato YYYY-MM-DD a `datetime.date`.
+
+    Se usa para:
+    - `--fecha-reporte`
+    - fechas dentro del config Excel
+    - fechas dentro de definiciones de bonos
+    """
     y, m, d = (int(x) for x in str(s).split("-")[:3])
     return date(y, m, d)
 
 
 def _read_cer_bcra_xls(path: Path) -> pd.DataFrame:
+    """Lee el CER descargado del BCRA (archivo `diar_cer.xls`).
+
+    Devuelve un DataFrame con columnas:
+    - date: datetime64
+    - value: float
+
+    Nota: el archivo del BCRA trae un header con filas extra; por eso se usa `skiprows=3`.
+    """
     df = pd.read_excel(path, skiprows=3)
     df.columns = ["date", "value"]
     df["date"] = pd.to_datetime(df["date"], errors="coerce", dayfirst=True)
@@ -55,12 +70,24 @@ def _read_cer_bcra_xls(path: Path) -> pd.DataFrame:
 
 
 def _construir_calendario_argentina(feriados: Optional[list[str]] = None) -> CalendarManager:
+    """Crea un calendario de Argentina y carga feriados (para lag T-10 hábiles del CER)."""
     cal = CalendarManager()
     cal.load_holidays(feriados or FERIADOS_ARGENTINA)
     return cal
 
 
 def _load_precios(path: Path) -> pd.DataFrame:
+    """Carga precios de mercado desde Excel o CSV.
+
+    Normaliza a columnas:
+    - fecha (date)
+    - ticker (str, upper)
+    - precio_mercado (float)
+
+    Es tolerante a nombres de columna comunes:
+    - fecha/date
+    - precio_mercado/precio/precio_mercado_dirty
+    """
     suffix = path.suffix.lower()
     if suffix in {".xlsx", ".xlsm", ".xls"}:
         df = pd.read_excel(path)
@@ -97,6 +124,12 @@ def _load_precios(path: Path) -> pd.DataFrame:
 
 
 def _precio_mercado(df: pd.DataFrame, fecha: date, ticker: str) -> float:
+    """Obtiene el precio de mercado para un ticker a una fecha.
+
+    Regla:
+    - Si existe exactamente en la fecha, usa ese.
+    - Si no, hace fallback al último precio disponible <= fecha.
+    """
     t = str(ticker).strip().upper()
     m = df[(df["fecha"] == fecha) & (df["ticker"] == t)]
     if not m.empty:
@@ -111,6 +144,13 @@ def _precio_mercado(df: pd.DataFrame, fecha: date, ticker: str) -> float:
 
 
 def _make_dynamic_bond_class(ticker: str, defn: dict[str, Any]) -> type[BondCER]:
+    """Construye dinámicamente una subclase de `BondCER` a partir de la definición del config.
+
+    Esto permite agregar tickers sin tocar Python, siempre que el config provea:
+    - fecha_emision
+    - flujos
+    - (opcional) amortizaciones, cer_emision, tasa/metodo, dia_pago_programado
+    """
     t = str(ticker).strip().upper()
     fecha_emision = _parse_date(defn.get("fecha_emision")) if defn.get("fecha_emision") else None
     if not fecha_emision:
@@ -153,6 +193,11 @@ def _crear_bono(
     bond_class_cache: dict[str, type[BondCER]],
     **kwargs,
 ) -> BondCER:
+    """Factory de bonos.
+
+    Prioriza definiciones del config (dinámicas). Si no existe, usa fallbacks built-in
+    para compatibilidad.
+    """
     t = str(ticker).strip().upper()
     if t == "TXZ28":
         t = "TZX28"
@@ -172,6 +217,16 @@ def _crear_bono(
 
 
 def _pv_per_100_at_purchase(bond: BondCER, tasa: float) -> float:
+    """Calcula el precio de compra implícito (por VN=100) consistente con una tasa objetivo.
+
+    Idea:
+    - En la fecha de compra, los flujos futuros se ajustan con CER "a compra".
+    - Para una tasa `tasa` (TIR compra objetivo), el precio es el PV de esos flujos.
+
+    Implementación:
+    - Reusa `bond.flujos_actualizados_compra` que ya devuelve montos *reales* escalados por tenencia.
+    - Se divide por `factor_tenencia` para volver a "por VN=100".
+    """
     factor = float(bond.factor_tenencia)
     if factor == 0:
         return 0.0
@@ -207,6 +262,18 @@ def _solve_spread_constant_vc(
     baseline_vc_total: float,
     tol_vc: float = 1e-6,
 ) -> float:
+    """Resuelve el spread único que mantiene constante el VC total del portafolio.
+
+    Se busca `spread` tal que:
+
+    $$\sum_i PV_i(y_i) = VC_{total\_baseline}$$
+
+    donde $y_i = tir_mercado_i + spread$.
+
+    Método numérico:
+    - Bracketing (expansión) + bisección sobre f(spread).
+    - f(spread) es monótona decreciente en condiciones normales (PV baja si sube tasa).
+    """
     # f(spread) = VC_total(spread) - baseline
     def f(spread: float) -> float:
         total = 0.0
@@ -255,6 +322,12 @@ def _solve_spread_constant_vc(
 
 
 def main() -> None:
+    """CLI principal.
+
+    Genera:
+    - un config recalibrado (Excel) con `precio_compra` por lote ajustado
+    - un reporte de auditoría (Excel) con comparaciones old/new
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--fecha-reporte", required=True, help="YYYY-MM-DD")
     ap.add_argument("--config", required=True, help="Config .xlsx")
@@ -291,6 +364,7 @@ def main() -> None:
     lotes: list[LoteRow] = []
     bonos: list[BondCER] = []
 
+    # 1) Construir bonos "old" (con precio_compra actual) para medir baseline.
     for l in lotes_cfg:
         lote_id = str(l.get("id", "")).strip()
         ticker = str(l.get("ticker", "")).strip().upper()
@@ -338,6 +412,7 @@ def main() -> None:
     baseline_vc_total = float(sum(r.vc_old for r in lotes))
     baseline_tir_compra_pf = float(BondPortfolio(bonos).tir_compra_portafolio)
 
+    # 2) Resolver el spread único para alinear tasas a mercado, manteniendo VC total constante.
     spread = _solve_spread_constant_vc(
         lotes=lotes,
         bonos_for_pv=bonos,
@@ -345,7 +420,10 @@ def main() -> None:
         baseline_vc_total=baseline_vc_total,
     )
 
-    # Construir tabla final
+    # 3) Con spread resuelto, calcular por lote:
+    # - tir_compra_new
+    # - precio_compra_new implícito en fecha_compra
+    # - VC nuevo por PV a tasa target
     out_rows: list[dict[str, Any]] = []
     new_prices_by_id: dict[str, float] = {}
     vc_new_total = 0.0
@@ -380,7 +458,7 @@ def main() -> None:
             }
         )
 
-    # Armar config recalibrado (sin tocar el original)
+    # 4) Armar un config recalibrado (sin tocar el original).
     new_cfg = dict(cfg)
     new_lotes: list[dict[str, Any]] = []
     for l in lotes_cfg:
@@ -396,13 +474,12 @@ def main() -> None:
     out_config_path = Path(args.out_config) if args.out_config else cfg_path.with_name(f"{cfg_path.stem}_recalibrado.xlsx")
     export_config_excel(new_cfg, out_config_path)
 
-    # Reporte excel
+    # 5) Reporte de auditoría.
     out_report_path = Path(args.out) if args.out else cfg_path.with_name(f"recalibracion_precios_compra_{fecha_reporte.strftime('%Y%m%d')}.xlsx")
 
     df_det = pd.DataFrame(out_rows)
 
-    # Recalcular TIR compra portafolio usando VC nuevo (debe coincidir casi igual)
-    # Para eso armamos nuevos bonos con los precios recalibrados.
+    # 6) Chequeo: recalcular portafolio con los precios nuevos (debería conservar TIR compra total).
     bonos_new: list[BondCER] = []
     for r in lotes:
         precio_mkt = _precio_mercado(precios, fecha_reporte, r.ticker)
