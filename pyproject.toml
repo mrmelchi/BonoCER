@@ -1,0 +1,77 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "niif-valuation"
+version = "0.2.0"
+description = "Financial instruments valuation and accounting according to NIIF 9 (IFRS 9) standards"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+authors = [
+    {name = "NIIF Valuation Team"}
+]
+keywords = ["finance", "niif", "ifrs", "bonds", "valuation", "accounting", "amortization"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Topic :: Office/Business :: Financial :: Accounting",
+    "Topic :: Office/Business :: Financial :: Investment",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+
+dependencies = [
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+    "scipy>=1.10.0",
+    "openpyxl>=3.1.0",
+]
+
+[project.optional-dependencies]
+api = ["requests>=2.28.0"]
+pdf = ["reportlab>=4.0.0"]
+full = ["requests>=2.28.0", "reportlab>=4.0.0"]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "black>=23.0",
+    "flake8>=6.0",
+    "mypy>=1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/yourusername/niif-valuation"
+Documentation = "https://github.com/yourusername/niif-valuation/blob/main/README.md"
+Repository = "https://github.com/yourusername/niif-valuation"
+Issues = "https://github.com/yourusername/niif-valuation/issues"
+
+[tool.setuptools]
+packages = ["niif_valuation"]
+
+[tool.setuptools.package-data]
+niif_valuation = ["py.typed"]
+
+[tool.black]
+line-length = 100
+target-version = ['py38', 'py39', 'py310', 'py311']
+
+[tool.mypy]
+python_version = "3.8"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "--cov=niif_valuation --cov-report=html --cov-report=term-missing"

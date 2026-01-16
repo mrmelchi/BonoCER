@@ -1,0 +1,80 @@
+{
+  "bonos": {
+    "TX26": {
+      "fecha_emision": "2020-09-04",
+      "cer_emision": 22.544,
+      "tasa_interes_anual": 0.02,
+      "metodo_calculo_renta": "30/360",
+      "flujos": [
+        {"fecha": "2024-11-11", "monto": 21.01111111},
+        {"fecha": "2025-05-09", "monto": 20.79111111},
+        {"fecha": "2025-11-10", "monto": 20.60333333},
+        {"fecha": "2026-05-11", "monto": 20.40222222},
+        {"fecha": "2026-11-09", "monto": 20.19777778}
+      ],
+      "amortizaciones": [
+        {"fecha": "2024-11-11", "amortizacion": 20.0},
+        {"fecha": "2025-05-09", "amortizacion": 20.0},
+        {"fecha": "2025-11-10", "amortizacion": 20.0},
+        {"fecha": "2026-05-11", "amortizacion": 20.0},
+        {"fecha": "2026-11-09", "amortizacion": 20.0}
+      ]
+    },
+    "TZX28": {
+      "fecha_emision": "2024-02-01",
+      "cer_emision": 200.38801458911763,
+      "tasa_interes_anual": 0.0,
+      "metodo_calculo_renta": null,
+      "flujos": [
+        {"fecha": "2028-06-30", "monto": 100.0}
+      ],
+      "amortizaciones": [
+        {"fecha": "2028-06-30", "amortizacion": 100.0}
+      ]
+    },
+    "TEST27": {
+      "fecha_emision": "2025-01-02",
+      "cer_emision": 250.0,
+      "tasa_interes_anual": 0.0,
+      "metodo_calculo_renta": null,
+      "flujos": [
+        {"fecha": "2027-01-31", "monto": 100.0}
+      ],
+      "amortizaciones": [
+        {"fecha": "2027-01-31", "amortizacion": 100.0}
+      ]
+    }
+  },
+  "lotes": [
+    {
+      "id": "TX26_20241101",
+      "ticker": "TX26",
+      "fecha_compra": "2024-11-01",
+      "precio_compra": 1970.01,
+      "tenencia": 100,
+      "ventas": []
+    },
+    {
+      "id": "TX26_20241128",
+      "ticker": "TX26",
+      "fecha_compra": "2024-11-28",
+      "precio_compra": 1641.57,
+      "tenencia": 250,
+      "ventas": []
+    },
+    {
+      "id": "TZX28_20240315",
+      "ticker": "TZX28",
+      "fecha_compra": "2024-03-15",
+      "precio_compra": 98.2694459252107,
+      "tenencia": 100,
+      "ventas": [
+        {
+          "fecha": "2026-01-02",
+          "vn": 25,
+          "precio_venta": 280.0
+        }
+      ]
+    }
+  ]
+}

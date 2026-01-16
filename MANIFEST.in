@@ -1,0 +1,16 @@
+# MANIFEST.in
+# Include additional files in the source distribution
+
+include README.md
+include LICENSE
+include pyproject.toml
+include setup.py
+
+# Include example scripts
+include main.py
+include test_package.py
+
+# Exclude unnecessary files
+global-exclude __pycache__
+global-exclude *.py[co]
+global-exclude .DS_Store

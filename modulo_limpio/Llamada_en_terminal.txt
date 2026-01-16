@@ -1,0 +1,10 @@
+# Si estás parado en la carpeta modulo_limpio/
+# (0) (Recomendado) Hacer resguardo de los Excel antes de correr:
+powershell -ExecutionPolicy Bypass -File ..\resguardar_config_y_precios.ps1 -ConfigPath ..\portfolio_config_example.xlsx -PreciosPath ..\precios_mercado_example.xlsx
+
+# (1) Ejecutar usando los .xlsx que están en el directorio padre:
+python ..\reporte_diario.py --fecha-reporte 2026-01-12 --config ..\portfolio_config_example.xlsx --precios ..\precios_mercado_example.xlsx --out ..\portfolio_BonCER_120126_debug_port.xlsx --debug
+
+# (2) Alternativa: pararte en el directorio raíz y correr así:
+# powershell -ExecutionPolicy Bypass -File .\resguardar_config_y_precios.ps1 -ConfigPath .\portfolio_config_example.xlsx -PreciosPath .\precios_mercado_example.xlsx
+# python .\reporte_diario.py --fecha-reporte 2026-01-12 --config .\portfolio_config_example.xlsx --precios .\precios_mercado_example.xlsx --out .\portfolio_BonCER_120126_debug_port.xlsx --debug
