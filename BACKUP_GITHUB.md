@@ -56,7 +56,12 @@ Si necesitás un respaldo ya mismo sin instalar nada, podés subir un zip a:
 - GitHub (Release/Assets) o
 - OneDrive / Google Drive
 
-Yo dejé preparado un .gitignore que **no ignora** configs `.xlsx` y sí ignora reportes generados `portfolio_BonCER_*.xlsx`.
+Yo dejé preparado un .gitignore que **ignora todos los `.xlsx`** salvo estos dos archivos de input:
+
+- `portfolio_config.xlsx`
+- `precios_mercado.xlsx`
+
+Así evitás subir reportes/outputs a GitHub.
 
 ## Limpieza segura (borra solo artefactos generados)
 
