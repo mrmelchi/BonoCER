@@ -50,6 +50,18 @@ Si no lo reconoce pero lo instalaste, reiniciá VS Code (o la PC). Alternativa r
 `git branch -M main`
 `git push -u origin main`
 
+## Backup rápido (1 comando)
+
+Si ya tenés el repo configurado (remote `origin` apunta a GitHub) y querés hacer un respaldo rápido desde PowerShell, podés usar este comando.
+
+Usa la ruta completa de Git para evitar problemas de PATH:
+
+`cd "C:\Users\Usuario\Python Folder"; $git="C:\Program Files\Git\cmd\git.exe"; & $git add -A; & $git commit -m "Backup $(Get-Date -Format yyyy-MM-dd_HH-mm)"; & $git push`
+
+Notas:
+- Si no hubo cambios, el `commit` va a fallar con un mensaje tipo "nothing to commit" (es normal).
+- Si GitHub te pide autenticación, iniciá sesión una vez (por ejemplo desde GitHub Desktop) y luego repetí el comando.
+
 ## Opción C: Backup manual rápido (sin Git)
 
 Si necesitás un respaldo ya mismo sin instalar nada, podés subir un zip a:
